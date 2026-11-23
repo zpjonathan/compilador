@@ -1,0 +1,18 @@
+// Caso con errores sintácticos: el parser debe reportarlos todos
+// en una sola ejecución y seguir analizando después de cada uno.
+
+int a = ;                      // ERROR 1: falta la expresión del valor inicial
+float b = 3.5                  // ERROR 2: falta ';' al final
+int c = 4;
+
+if (a > ) { b = 1; }           // ERROR 3: falta el operando derecho de '>'
+x = (2 + 3;                    // ERROR 4: falta ')'
+while a < 3 { a = a + 1; }     // ERROR 5: falta '(' después de 'while'
+void v;                        // ERROR 6: una variable no puede ser 'void'
+1 = 2;                         // ERROR 7: el lado izquierdo de '=' no es una variable
+
+int suma(int p, q) {           // ERROR 8: el parámetro 'q' no tiene tipo
+    return p + q;
+}
+
+int d = 5;                     // esta línea es correcta: el parser debe llegar hasta aquí

@@ -1,0 +1,48 @@
+// Caso válido: usa todas las construcciones de la gramática.
+// El parser no debe reportar ningún error.
+
+/* Declaraciones globales,
+   con y sin valor inicial */
+int contador = 0;
+float promedio;
+float precio = 3.5;
+int limite = 10;
+
+void saludar(int veces) {
+    int i = 0;
+    while (i < veces) {
+        i = i + 1;
+    }
+    return;
+}
+
+int factorial(int n) {
+    if (n <= 1) {
+        return 1;
+    } else {
+        return n * factorial(n - 1);
+    }
+}
+
+float area(float base, float altura) {
+    return base * altura / 2;
+}
+
+// Sentencias sueltas: asignaciones, llamadas y expresiones
+contador = contador + 1;
+promedio = precio = 2.5;
+limite = (contador + 4) * -2;
+saludar(3);
+escribir("fin del programa", factorial(5), area(2.0, 4.5));
+
+// Condiciones con varios operadores y un else if
+if (contador != limite) {
+    contador = 0;
+} else if (contador >= limite) {
+    contador = 1;
+} else {
+    contador = 2;
+}
+
+if (true) contador = 7;
+while (false) { }
