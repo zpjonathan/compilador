@@ -1,0 +1,7 @@
+int main() {
+    imprimir("hola" + " mundo");
+    if ("hola" == "hola") {
+        imprimir("igual");
+    }
+    return 0;
+}

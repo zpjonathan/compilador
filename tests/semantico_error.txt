@@ -1,0 +1,30 @@
+// Caso con errores semánticos: no hay errores léxicos ni sintácticos.
+// El analizador debe reportar los 16 y seguir hasta el final.
+
+int a = 5;
+int a = 6;                      // ERROR 1: redeclaración en el mismo ámbito
+x = 10;                         // ERROR 2: variable no declarada
+int s = "hola";                 // ERROR 3: inicializar un int con un string
+float f = 1.5;
+a = f;                          // ERROR 4: float no cabe en int
+int r = a + "x";                // ERROR 5: operación inválida entre int y string
+
+void v() {
+    return 1;                   // ERROR 6: una función void no retorna valor
+}
+int g(int p) {
+    return;                     // ERROR 7: falta el valor de retorno
+}
+int h(int p, float q) {
+    return p;
+}
+
+h(1);                           // ERROR 8: espera 2 argumentos
+h("a", 2.0);                    // ERROR 9: el argumento 1 debe ser int
+int k = v();                    // ERROR 10: una llamada void no produce un valor
+if ("texto") { }                // ERROR 11: la condición debe ser numérica
+return 3;                       // ERROR 12: return fuera de una función
+a();                            // ERROR 13: 'a' no es una función
+h = 3;                          // ERROR 14: 'h' es una función, no una variable
+imprimir(y);                    // ERROR 15: 'y' no está declarada
+int w = -"x";                   // ERROR 16: el operador unario no aplica a string

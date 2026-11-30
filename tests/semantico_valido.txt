@@ -1,0 +1,38 @@
+// Caso semánticamente correcto: el analizador no debe reportar errores.
+
+int limite = 10;
+float promedio = 2.5;
+
+int factorial(int n) {
+    if (n <= 1) {
+        return 1;
+    }
+    return n * factorial(n - 1);          // recursión: la función ya está declarada
+}
+
+float area(float base, float altura) {
+    return base * altura / 2;
+}
+
+void saludar(int veces) {
+    int i = 0;
+    while (i < veces) {
+        imprimir("hola", i);
+        i = i + 1;
+    }
+}
+
+int total = factorial(5);
+promedio = area(3, 4);                    // int se acepta donde se espera float
+saludar(limite);                          // una llamada void es válida como sentencia
+
+{
+    int limite = 1;                       // sombrea al global: es válido
+    total = total + limite;
+}
+
+if (total > 100) {
+    imprimir("grande");
+} else {
+    imprimir("pequeño");
+}

@@ -1,0 +1,13 @@
+// programa que calcule el promedio de tres notas
+
+
+float calcularPromedio(float n1, float n2, float n3) {
+    float suma = n1 + n2 + n3;
+    return suma / 3.0;
+}
+
+int main() {
+    float prom = calcularPromedio(8.5, 9.0, 7.5);
+    imprimir("Promedio:", prom);
+    return 0;
+}

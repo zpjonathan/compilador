@@ -5,8 +5,6 @@ PROYECTO FINAL: COMPILADORES - FASE 2
 Analizador Sintáctico Descendente Recursivo. Cada regla de la gramática
 (ver GRAMATICA.md) corresponde a un método de la clase Parser.
 
-Nota: no se llama parser.py porque en Python 3.8 y 3.9 existe un módulo
-estándar con ese nombre que tiene prioridad al hacer el import.
 """
 
 from typing import List, Optional, Tuple
@@ -16,7 +14,8 @@ from lexer import Token
 # ==============================================================================
 # 1. ESTRUCTURAS DE DATOS
 # ==============================================================================
-
+#define cada nodo del arbol de sintactico abstracto, ej:  x+5 el parce crea un nodo kids= opbinario
+# value='+' un nodo id =x y uno nodo entero = 5
 class ASTNode:
     """Nodo del Árbol de Sintaxis Abstracta (AST)."""
 
@@ -25,8 +24,10 @@ class ASTNode:
         self.kind = kind            # Tipo de nodo: 'Programa', 'If', 'OpBinaria', ...
         self.value = value          # Dato asociado: nombre, operador, literal...
         self.children = children or []
-        self.line = line            # Posición del token de origen (para la Fase 3)
+        self.line = line            # Posición del token de origen (ver  Fase 3)
         self.column = column
+
+        # prety : metodo recursivo que dibuja el arbol con caracteres para representarlo en consola
 
     def pretty(self, prefix: str = "", is_last: bool = True, is_root: bool = True) -> str:
         """Devuelve el árbol como texto con sangría."""
@@ -41,7 +42,8 @@ class ASTNode:
         return "\n".join(lines)
 
 
-class ParseError(Exception):
+class ParseError(Exception): #excepcion personalizada,cuando el parce encuentra un token que no cumple 
+                            #con la gramatica  lanza excepciones y activa la recupercion de errores
     """Error sintáctico detectado (se lanza para abortar la regla actual)."""
 
     def __init__(self, message: str, line: int, column: int):
@@ -57,15 +59,16 @@ class ParseError(Exception):
 # Operadores, delimitadores y palabras reservadas se comparan por su LEXEMA
 # (token.value) con self.check(...), así no importa cómo se llamen sus tipos
 # en el lexer. Identificadores y literales se comparan por su TIPO.
-LITERALS = {'INT_LITERAL': 'Entero', 'FLOAT_LITERAL': 'Flotante', 'STRING_LITERAL': 'Cadena'}
+LITERALS = {'INT_LITERAL': 'Entero', 'FLOAT_LITERAL': 'Flotante', 'STRING_LITERAL': 'Cadena'}# traduce el nombre del token que viene del lexer.py
 
 TYPES = {'int', 'float', 'void'}        # tipos de retorno de una función
 VAR_TYPES = {'int', 'float'}            # tipos de una variable o de un parámetro
 
+
 # Tokens con los que puede iniciar una sentencia: son los puntos de
 # sincronización de la recuperación de errores. No se incluye ID a propósito:
 # aparece en medio de las expresiones y detendría la recuperación demasiado pronto.
-STATEMENT_START = {'int', 'float', 'void', 'if', 'while', 'return', '{'}
+STATEMENT_START = {'int', 'float', 'void', 'if', 'while', 'for', 'return', '{'}
 
 # Operadores por nivel de precedencia (de menor a mayor prioridad)
 EQUALITY_OPS = ('==', '!=')
@@ -76,18 +79,18 @@ MULTIPLICATIVE_OPS = ('*', '/')
 # ==============================================================================
 # 3. CLASE PRINCIPAL DEL ANALIZADOR SINTÁCTICO
 # ==============================================================================
-
+#inicializacion y herramientas de navegacion del parce
 class Parser:
     """
     Analizador Sintáctico (Parser) descendente recursivo.
     Transforma una lista de Tokens en un AST y una lista de Errores Sintácticos.
 
-    Regla general: cada regla de la gramática (GRAMATICA.md) es un método.
+    cada regla de la gramática (GRAMATICA.md) es un método.
     Un método consume los tokens de su construcción y retorna un ASTNode;
     si encuentra un token inesperado lanza un ParseError (ver self.expect).
     """
 
-    def __init__(self, tokens: List[Token]):
+    def __init__(self, tokens: List[Token]):#guarda la  lista de token ficticio (EOF) al final para no salirse del rango
         # Se agrega un token EOF para no tener que revisar el fin de la lista.
         last = tokens[-1] if tokens else Token('EOF', '', 1, 0)
         eof = Token('EOF', '', last.line, last.column + len(last.value))
@@ -101,14 +104,14 @@ class Parser:
     # --------------------------------------------------------------------------
 
     @property
-    def current(self) -> Token:
+    def current(self) -> Token: # mira el token actual sin consumirlo
         return self.tokens[self.pos]
 
-    def peek(self, k: int = 1) -> Token:
+    def peek(self, k: int = 1) -> Token: # mira el token siguiente sin avanzar
         """Mira k tokens adelante sin consumirlos (lookahead)."""
         return self.tokens[min(self.pos + k, len(self.tokens) - 1)]
 
-    def check(self, *values: str) -> bool:
+    def check(self, *values: str) -> bool: # pregunta si el token actual  es algunos de estos simbolos o palabra clave
         """¿El token actual es alguno de estos lexemas? (no aplica a ID ni literales)"""
         tok = self.current
         return tok.type not in ('ID', 'EOF') and tok.type not in LITERALS and tok.value in values
@@ -116,7 +119,7 @@ class Parser:
     def at_end(self) -> bool:
         return self.current.type == 'EOF'
 
-    def advance(self) -> Token:
+    def advance(self) -> Token: #devuelve el token actual y mueve pos un paso adelante
         tok = self.current
         if not self.at_end():
             self.pos += 1
@@ -130,7 +133,7 @@ class Parser:
         tok = tok or self.current
         return ParseError(message, tok.line, tok.column)
 
-    def expect(self, value: str, context: str = "") -> Token:
+    def expect(self, value: str, context: str = "") -> Token: #guardian de la sintaxis , si coincide con value lo consume 
         """Consume el lexema esperado o lanza un ParseError."""
         if self.check(value):
             return self.advance()
@@ -157,7 +160,7 @@ class Parser:
     # Recuperación de errores
     # --------------------------------------------------------------------------
 
-    def synchronize(self, start: Optional[int] = None):
+    def synchronize(self, start: Optional[int] = None): #modo panico,si encuentra un error en linea 3 no querremos que reporte 50 errores
         """
         Recuperación en Modo Pánico: descarta tokens hasta un punto seguro.
 
@@ -165,7 +168,7 @@ class Parser:
         al menos un token si la sentencia no consumió ninguno (así nunca hay un
         ciclo infinito), y después se descarta hasta llegar a un punto seguro:
           - justo después de un ';'
-          - antes del inicio de otra sentencia (int, float, void, if, while, return, '{')
+          - antes del inicio de otra sentencia (int, float, void, if, while, for, return, '{')
           - antes de un '}' (el cierre del bloque se deja para quien lo abrió)
         """
         if start is None:
@@ -186,28 +189,31 @@ class Parser:
     # programa -> sentencia* EOF
     # --------------------------------------------------------------------------
 
-    def parse(self) -> Tuple[ASTNode, List[ParseError]]:
+    def parse(self) -> Tuple[ASTNode, List[ParseError]]: # metodo principal que se llamda desde el main crea el nodo raiz
         """Analiza el programa completo y retorna (AST, errores)."""
-        program = ASTNode('Programa')
+        program = ASTNode('Programa') # y va llamando  a statement() en bucles hasta llegar EOF
         while not self.at_end():
             start = self.pos
             try:
                 program.children.append(self.statement())
-            except ParseError as e:
+            except ParseError as e: #lo guarda en self.error y llama sinchronize
                 self.errors.append(e)
                 self.synchronize(start)
         return program, self.errors
 
     # --------------------------------------------------------------------------
-    # Sentencias
+    # Sentencias  y declaraciones
     # --------------------------------------------------------------------------
 
-    def statement(self) -> ASTNode:
-        """sentencia -> declaracion | if | while | return | bloque | expresion ';'"""
+    def statement(self) -> ASTNode: #actua como distribuidor,mira el primer token de la 
+        #instruccion y decide a quien llamar
+        """sentencia -> declaracion | if | while | for | return | bloque | expresion ';'"""
         if self.check('if'):
             return self.if_statement()
         if self.check('while'):
             return self.while_statement()
+        if self.check('for'):
+            return self.for_statement()
         if self.check('return'):
             return self.return_statement()
         if self.check('{'):
@@ -220,7 +226,9 @@ class Parser:
             return node
         raise self.error(f"Sentencia no válida: se encontró {self.describe(self.current)}")
 
-    def declaration(self) -> ASTNode:
+
+
+    def declaration(self) -> ASTNode: #tanto  una variable comom una funcion si  hay '()' sabe que es una funcion
         """declaracion -> tipo ID ( '(' parametros? ')' bloque | ('=' expresion)? ';' )"""
         type_tok = self.advance()                               # consume int | float | void
         name_tok = self.expect_id("después del tipo")
@@ -236,9 +244,11 @@ class Parser:
         self.expect(';', "al final de la declaración")
         return ASTNode('DeclVariable', name_tok.value, children, name_tok.line, name_tok.column)
 
+    
+
     def function_declaration(self, type_tok: Token, name_tok: Token) -> ASTNode:
         """funcion -> tipo ID '(' parametros? ')' bloque   (ya se consumieron tipo e ID)"""
-        if self.block_depth > 0:
+        if self.block_depth > 0:# significa que intentaron declarar una funcion dentro de otra funcion
             # Error no fatal: se registra y se sigue analizando la función completa,
             # así no se producen errores en cadena.
             self.errors.append(self.error("No se permite declarar funciones dentro de un bloque", name_tok))
@@ -267,7 +277,7 @@ class Parser:
                        [ASTNode('Tipo', type_tok.value, line=type_tok.line, column=type_tok.column)],
                        name_tok.line, name_tok.column)
 
-    def block(self, context: str = "") -> ASTNode:
+    def block(self, context: str = "") -> ASTNode:#aumenta '{'block_depth y disminuye en  finally al salir '}'
         """bloque -> '{' sentencia* '}'"""
         open_tok = self.expect('{', context)
         node = ASTNode('Bloque', line=open_tok.line, column=open_tok.column)
@@ -289,9 +299,9 @@ class Parser:
         self.advance()                                          # consume '}'
         return node
 
-    # ---------- REGLA DE EJEMPLO ----------
-    def if_statement(self) -> ASTNode:
-        """if -> 'if' '(' expresion ')' sentencia ('else' sentencia)?"""
+    # ---------- REGLA DE EJEMPLO  estructura de control ----------
+    def if_statement(self) -> ASTNode: # lee if expresion ,sentencia , 
+        """if -> 'if' '(' expresion ')' sentencia ('else' sentencia)?""" # si aparece sentencia lee la rama sino
         tok = self.advance()                                    # consume 'if'
         self.expect('(', "después de 'if'")
         cond = self.expression()
@@ -303,7 +313,7 @@ class Parser:
             children.append(ASTNode('SiNo', children=[self.statement()]))
         return ASTNode('If', children=children, line=tok.line, column=tok.column)
 
-    def while_statement(self) -> ASTNode:
+    def while_statement(self) -> ASTNode: # lee while  expresion ,sentencia  y empaqueta ambos nodo ,(condicion y cuerpo)
         """while -> 'while' '(' expresion ')' sentencia"""
         tok = self.advance()                                    # consume 'while'
         self.expect('(', "después de 'while'")
@@ -314,7 +324,36 @@ class Parser:
                                           ASTNode('Cuerpo', children=[body])],
                        line=tok.line, column=tok.column)
 
-    def return_statement(self) -> ASTNode:
+    def for_statement(self) -> ASTNode: #soporta partes opconales como for
+        """for -> '(' inicio? ';' condicion? ';' paso? ')' sentencia."""
+        tok = self.advance()
+        self.expect('(', "después de 'for'")
+        children = []
+        # Inicio: declaración o expresión opcional. La declaración consume su ';'.
+        if not self.check(';'):
+            if self.check('int', 'float'):
+                init = self.declaration()
+            else:
+                init = self.expression()
+                self.expect(';', "después del inicio del 'for'")
+            children.append(ASTNode('Inicio', children=[init], line=tok.line, column=tok.column))
+        else:
+            self.advance()
+        # Condición opcional.
+        if not self.check(';'):
+            cond = self.expression()
+            children.append(ASTNode('Condicion', children=[cond], line=cond.line, column=cond.column))
+        self.expect(';', "después de la condición del 'for'")
+        # Paso opcional.
+        if not self.check(')'):
+            step = self.expression()
+            children.append(ASTNode('Paso', children=[step], line=step.line, column=step.column))
+        self.expect(')', "al cerrar el 'for'")
+        body = self.statement()
+        children.append(ASTNode('Cuerpo', children=[body], line=body.line, column=body.column))
+        return ASTNode('For', children=children, line=tok.line, column=tok.column)
+
+    def return_statement(self) -> ASTNode: # permite  return (para funcion void) o return expresion
         """return -> 'return' expresion? ';'"""
         tok = self.advance()                                    # consume 'return'
         children = []
@@ -324,14 +363,14 @@ class Parser:
         return ASTNode('Return', children=children, line=tok.line, column=tok.column)
 
     # --------------------------------------------------------------------------
-    # Expresiones (de menor a mayor precedencia)
+    # Expresiones  y procedencia de operadores(de menor a mayor precedencia)
     # --------------------------------------------------------------------------
 
     def expression(self) -> ASTNode:
         """expresion -> asignacion"""
         return self.assignment()
 
-    def assignment(self) -> ASTNode:
+    def assignment(self) -> ASTNode: #prioridad mas baja  revisa si hay  un ID seguido de = (op_asignacion)
         """asignacion -> ID '=' asignacion | igualdad"""
         if self.current.type == 'ID' and self.peek().type == 'OP_ASSIGN':
             name_tok = self.advance()                           # consume el ID
@@ -343,7 +382,8 @@ class Parser:
             raise self.error("El lado izquierdo de una asignación debe ser una variable")
         return left
 
-    def binary_level(self, next_level, operators) -> ASTNode:
+    def binary_level(self, next_level, operators) -> ASTNode: #funcion reutilizable  para todos los operadores binarios
+     #gracias al bucle while agrupa de izquierda a derecha
         """nivel -> siguiente (operador siguiente)*   (asocia por la izquierda)"""
         left = next_level()
         while self.check(*operators):
@@ -368,14 +408,14 @@ class Parser:
         """multiplicativa -> unaria (('*' | '/') unaria)*"""
         return self.binary_level(self.unary, MULTIPLICATIVE_OPS)
 
-    def unary(self) -> ASTNode:
+    def unary(self) -> ASTNode: # maneja numeros negativo
         """unaria -> '-' unaria | primaria"""
         if self.check('-'):
             op = self.advance()
             return ASTNode('OpUnaria', op.value, [self.unary()], op.line, op.column)
         return self.primary()
 
-    def primary(self) -> ASTNode:
+    def primary(self) -> ASTNode: # base de cualquier expresion,numero cadena,true,false
         """primaria -> literal | 'true' | 'false' | ID | ID '(' argumentos? ')' | '(' expresion ')'"""
         tok = self.current
         if tok.type in LITERALS:

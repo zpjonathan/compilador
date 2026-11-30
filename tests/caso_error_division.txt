@@ -1,0 +1,9 @@
+int main() {
+    int numerador = 10;
+    int divisor = 0;
+    float resultado = numerador / divisor;
+
+    imprimir("Resultado:", resultado);
+
+    return 0;
+}

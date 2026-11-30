@@ -1,0 +1,6 @@
+int t1 = 1;
+int v_t1_1 = 2;
+int main() {
+    imprimir(t1, v_t1_1);
+    return 0;
+}

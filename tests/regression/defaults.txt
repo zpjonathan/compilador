@@ -1,0 +1,6 @@
+int main() {
+    int x;
+    float y;
+    imprimir(x, y);
+    return 0;
+}

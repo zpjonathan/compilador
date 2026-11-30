@@ -2,6 +2,8 @@
 MÓDULO: lexer.py
 PROYECTO FINAL: COMPILADORES - FASE 1
 """
+#toma el codigo fuente como texto plano y lo divide en una lista  de tokens validos y una lista de lexica error
+#registrando lineas y columna sin detenerse
  
 import re
 from typing import List, Tuple, NamedTuple
@@ -10,14 +12,15 @@ from typing import List, Tuple, NamedTuple
 # 1. ESTRUCTURAS DE DATOS
 # ==============================================================================
  
-class Token(NamedTuple):
+class Token(NamedTuple):# guarda cada unidad lexico con si tipo
     """Estructura para representar un Token detectado."""
     type: str
     value: str
     line: int
     column: int
  
-class LexicalError(NamedTuple):
+class LexicalError(NamedTuple):# guarda los caracteres o secuencia invalida con un menaje descriptivo,el texto
+    #problematico(char y su posicion (line,column))
     """Estructura para representar un error léxico detectado."""
     message: str
     char: str
@@ -36,12 +39,15 @@ class Lexer:
  
     # Palabras reservadas -> tipo de token. El patrón KEYWORD se genera a partir de este mapa,
     # así hay un solo lugar donde agregar o quitar palabras.
+    # es como un diccionario   que python reconoce(su funcion es relacionara la palabra propia
+    #  con la del lenguaje)
     KEYWORD_MAP = {
         'int':    'PR_INT',
         'float':  'PR_FLOAT',
         'if':     'PR_IF',
         'else':   'PR_ELSE',
         'while':  'PR_WHILE',
+        'for':    'PR_FOR',
         'return': 'PR_RETURN',
         'void':   'PR_VOID',
         'true':   'PR_TRUE',
@@ -49,10 +55,12 @@ class Lexer:
     }
  
     # Python usa el PRIMER patrón que coincide, por eso el orden importa.
-    TOKEN_SPECIFICATION = [
+    # se esta definiendo patrones para que python reconozca
+    
+    TOKEN_SPECIFICATION = [ #define las expresiones regulares de cada categoria y su orden es critico
         # --- ELEMENTOS A IGNORAR / ESPACIOS ---
-        ('NEWLINE',        r'\n'),
-        ('SKIP',           r'[ \t\r]+'),
+        ('NEWLINE',        r'\n'), #salto de line
+        ('SKIP',           r'[ \t\r]+'), # espacio/tabulaciones
  
         # --- COMENTARIOS (antes de los operadores para que '//' y '/*' no sean '/') ---
         ('COMMENT_SINGLE', r'//[^\n]*'),
@@ -60,14 +68,14 @@ class Lexer:
         ('UNTERMINATED_COMMENT', r'/\*[\s\S]*'),   # '/*' sin su '*/'
  
         # --- LITERALES ---
-        ('FLOAT_LITERAL',  r'\d+\.\d+'),
-        ('INT_LITERAL',    r'\d+'),
+        ('FLOAT_LITERAL',  r'\d+\.\d+'), #numero decimal
+        ('INT_LITERAL',    r'\d+'),    # uno o mas numero
         ('STRING_LITERAL', r'"[^"\n]*"'),
         ('UNTERMINATED_STRING', r'"[^"\n]*'),      # comilla sin cerrar: llega hasta el fin de la línea
  
         # --- PALABRAS RESERVADAS E IDENTIFICADORES ---
         ('KEYWORD',        r'\b(?:' + '|'.join(KEYWORD_MAP) + r')\b'),
-        ('ID',             r'[a-zA-Z_][a-zA-Z_0-9]*'),
+        ('ID',             r'[a-zA-Z_][a-zA-Z_0-9]*'),  # nombres de variables
  
         # --- OPERADORES Y DELIMITADORES ---
         ('OP_REL',         r'==|!=|<=|>=|<|>'),
@@ -84,10 +92,14 @@ class Lexer:
         ('MISMATCH',       r'.'),
     ]
  
-    def __init__(self, code: str):
+    def __init__(self, code: str): # compila toda la regla  en un unico patron con grupo nombrado
         self.code = code
         tok_regex = '|'.join(f'(?P<{pair[0]}>{pair[1]})' for pair in self.TOKEN_SPECIFICATION)
         self.regex = re.compile(tok_regex)
+
+#-------------------------------------------------------------------------------------------------------
+# RECORRIDO DEL CODIFGO FUENTE
+#------------------------------------------------------------------------------------------------------
  
     def tokenize(self) -> Tuple[List[Token], List[LexicalError]]:
         """
@@ -102,9 +114,9 @@ class Lexer:
         line_num = 1
         line_start = 0   # índice del texto donde empieza la línea actual
  
-        for mo in self.regex.finditer(self.code):
-            kind = mo.lastgroup
-            value = mo.group()
+        for mo in self.regex.finditer(self.code):# recorre el programa  y va buscando patrones que coincidan con lo anterior definido 
+            kind = mo.lastgroup # guarda el nombre del  patrones que coinciden
+            value = mo.group() #guarda el texto que encontro
             position = mo.start()
             col_num = position - line_start + 1
  

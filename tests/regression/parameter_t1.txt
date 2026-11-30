@@ -1,0 +1,8 @@
+float identidad(float t1) {
+    return t1;
+}
+int main() {
+    float resultado = identidad(7);
+    imprimir(resultado);
+    return 0;
+}

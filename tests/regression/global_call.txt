@@ -1,0 +1,8 @@
+int duplicar(int n) {
+    return n * 2;
+}
+int global = duplicar(4);
+int main() {
+    imprimir(global);
+    return 0;
+}

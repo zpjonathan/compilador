@@ -1,0 +1,14 @@
+float aceptar(float x) {
+    return x;
+}
+float retornar() {
+    return 5;
+}
+int main() {
+    float a = aceptar(3);
+    float b = retornar();
+    if (a) {
+        imprimir(a, b);
+    }
+    return 0;
+}

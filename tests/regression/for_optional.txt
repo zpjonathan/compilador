@@ -1,0 +1,9 @@
+int main() {
+    int x = 3;
+    for (; x > 0; x = x - 1) {
+        imprimir(x);
+    }
+    for (;;) {
+        return 0;
+    }
+}
